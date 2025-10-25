@@ -27,22 +27,16 @@ def run_inference(json_input, threshold: float = THRESHOLD):
         raise RuntimeError("Model not loaded. Check model path or file integrity.")
 
     try:
-        # 1️⃣ Convert JSON → DataFrame
         df_raw = json_to_dataframe(json_input)
 
-        # 2️⃣ Apply preprocessing
         df_proc = preprocess(df_raw)
 
-        # Drop ground truth column if present
         df_proc = df_proc.drop(columns=["is_fraud"], errors="ignore")
 
-        # 3️⃣ Predict fraud probabilities
         probas = model.predict_proba(df_proc)[:, 1]
 
-        # 4️⃣ Apply custom threshold
         preds = (probas >= threshold).astype(int)
 
-        # 4️⃣ Return scalar for single input, list for multiple
         if isinstance(json_input, dict):
             return int(preds[0])
         else:
