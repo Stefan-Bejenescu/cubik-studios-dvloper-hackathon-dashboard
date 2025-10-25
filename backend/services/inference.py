@@ -12,13 +12,13 @@ logger.setLevel(logging.INFO)
 
 # Load model once at module import
 MODEL_PATH = "models/fraud_model.pkl"
-THRESHOLD = 0.76
+THRESHOLD = 0.901
 
 try:
     model = joblib.load(MODEL_PATH)
-    logger.info(f"✅ Loaded model from {MODEL_PATH}")
+    logger.info(f"Loaded model from {MODEL_PATH}")
 except Exception as e:
-    logger.exception(f"❌ Failed to load model: {e}")
+    logger.exception(f"Failed to load model: {e}")
     model = None
 
 
@@ -49,5 +49,5 @@ def run_inference(json_input, threshold: float = THRESHOLD):
             return preds.tolist()
 
     except Exception as e:
-        logger.exception(f"❌ Inference failed: {e}")
+        logger.exception(f"Inference failed: {e}")
         raise
