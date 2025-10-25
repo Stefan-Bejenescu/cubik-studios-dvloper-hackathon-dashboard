@@ -15,10 +15,6 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     try:
-        logger.info(f"Initial rows: {len(df)}")
-        df = df.dropna().drop_duplicates()
-        logger.info(f"After cleaning: {len(df)}")
-
         # Transaction datetime
         df['trans_dt'] = pd.to_datetime(df['trans_date'] + ' ' + df['trans_time'], errors='coerce')
         df = df.sort_values(['acct_num', 'trans_dt']).reset_index(drop=True)

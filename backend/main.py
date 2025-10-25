@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sseclient import SSEClient
 import urllib3
 import json, requests, threading
+from services.inference import run_inference
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -19,7 +20,7 @@ def flag_transaction(trans_num, flag_value):
             "trans_num" : trans_num,
             "flag_value" : flag_value
         }
-        response = requests.post(FLAG_URL, headers = header, json = payload, verify = False, timeout = 30)
+        response = requests.post(FLAG_URL, headers = header, json = payload, verify = False, timeout = 60)
         response.raise_for_status()
         return response.json()
     except requests.exceptions.Timeout:
@@ -40,10 +41,10 @@ def process_transaction(transaction):
         time = transaction.get("trans_date") +" " + transaction.get("trans_time")
 
 
-        print(f"Transaction {time}: ${amount}, {merchant}, ({category})")
+        print(f"Transaction {transaction}")
 
 
-        is_fraud = 0
+        is_fraud = run_inference(transaction)
         result = flag_transaction(trans_num, is_fraud)
 
 

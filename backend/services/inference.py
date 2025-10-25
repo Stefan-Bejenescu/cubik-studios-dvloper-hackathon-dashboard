@@ -12,6 +12,7 @@ logger.setLevel(logging.INFO)
 
 # Load model once at module import
 MODEL_PATH = "models/fraud_model.pkl"
+
 try:
     model = joblib.load(MODEL_PATH)
     logger.info(f"✅ Loaded model from {MODEL_PATH}")
