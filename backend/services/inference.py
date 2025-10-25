@@ -12,6 +12,7 @@ logger.setLevel(logging.INFO)
 
 # Load model once at module import
 MODEL_PATH = "models/fraud_model.pkl"
+THRESHOLD = 0.76
 
 try:
     model = joblib.load(MODEL_PATH)
@@ -21,7 +22,7 @@ except Exception as e:
     model = None
 
 
-def run_inference(json_input):
+def run_inference(json_input, threshold: float = THRESHOLD):
     if model is None:
         raise RuntimeError("Model not loaded. Check model path or file integrity.")
 
@@ -35,8 +36,11 @@ def run_inference(json_input):
         # Drop ground truth column if present
         df_proc = df_proc.drop(columns=["is_fraud"], errors="ignore")
 
-        # 3️⃣ Predict probabilities using CatBoost model
-        preds = model.predict(df_proc)
+        # 3️⃣ Predict fraud probabilities
+        probas = model.predict_proba(df_proc)[:, 1]
+
+        # 4️⃣ Apply custom threshold
+        preds = (probas >= threshold).astype(int)
 
         # 4️⃣ Return scalar for single input, list for multiple
         if isinstance(json_input, dict):
