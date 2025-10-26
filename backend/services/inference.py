@@ -4,15 +4,15 @@ import joblib
 import logging
 
 from services.utils import json_to_dataframe
-from services.preprocessing import preprocess
+from services.preprocessing import preprocess_inference
 
 # Setup logger
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 # Load model once at module import
-MODEL_PATH = "models/fraud_model.pkl"
-THRESHOLD = 0.901
+MODEL_PATH = "models/fraud_model_v3.pkl"
+THRESHOLD = 0.929
 
 try:
     model = joblib.load(MODEL_PATH)
@@ -29,7 +29,7 @@ def run_inference(json_input, threshold: float = THRESHOLD):
     try:
         df_raw = json_to_dataframe(json_input)
 
-        df_proc = preprocess(df_raw)
+        df_proc = preprocess_inference(df_raw)
 
         df_proc = df_proc.drop(columns=["is_fraud"], errors="ignore")
 

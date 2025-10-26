@@ -58,7 +58,7 @@ def stream_listener():
 
     while True:
         try:
-            response = requests.get(STREAM_URL, headers=header, stream=True, verify=False, timeout=30)
+            response = requests.get(STREAM_URL, headers=header, stream=True, verify=False, timeout=60)
             response.raise_for_status()
             client = SSEClient(response)
             print("Connected to stream. Waiting for transactions...")
