@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 # Load model once at module import
-MODEL_PATH = "models/fraud_model_v3.pkl"
-THRESHOLD = 0.929
+MODEL_PATH = "models/fraud_model_v5.pkl"
+THRESHOLD = 0.95
 
 try:
     model = joblib.load(MODEL_PATH)
