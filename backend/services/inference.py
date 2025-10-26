@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 # Load model once at module import
-MODEL_PATH = "models/fraud_model_v3.pkl"
+MODEL_PATH = "models/fraud_model_v5.pkl"
 THRESHOLD = 0.929
 
 try:

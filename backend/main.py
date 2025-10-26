@@ -8,10 +8,23 @@ import sqlite3
 import logging
 from datetime import datetime, timedelta
 import os
+import pandas as pd
+from fastapi.middleware.cors import CORSMiddleware
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+last_fraud_at = None
+fraud_lock = threading.Lock()
+
 app = FastAPI(title="AI Backend")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://192.168.1.108:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 API_KEY = "0095d3ed265a93d66f0ec776b072856986490f3ead9fb03747b3e340efb78af4"
 STREAM_URL = "https://95.217.75.14:8443/stream"
@@ -53,11 +66,11 @@ def log_transaction_to_db(trans_num, trans_date, trans_time, amt, city, state, m
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (trans_num, trans_date, trans_time, amt, city, state, merchant, category, city_pop, is_fraud))
 
-        print(f"[DB] ✅ Stored transaction {trans_num} ({'FRAUD' if is_fraud == 1 else 'OK' if is_fraud == 0 else 'UNKNOWN'})")
+        print(f"[DB] Stored transaction {trans_num} ({'FRAUD' if is_fraud == 1 else 'OK' if is_fraud == 0 else 'UNKNOWN'})")
 
 
     except Exception as e:
-        print(f"[DB ERROR] ❌ Could not insert {trans_num}: {e}")
+        print(f"[DB ERROR] Could not insert {trans_num}: {e}")
 
     finally:
         conn.close()
@@ -99,10 +112,14 @@ def process_transaction(transaction):
         time = transaction.get("trans_date") +" " + transaction.get("trans_time")
 
 
-        print(f"Transaction {transaction.get("first") + " " + transaction.get("last")}")
+        print(f"Transaction {transaction.get("trans_date") + " " + transaction.get("trans_time")}")
 
 
         is_fraud = run_inference(transaction)
+        if is_fraud == 1:
+            global last_fraud_at
+            with fraud_lock:
+                last_fraud_at = datetime.utcnow()
         result = flag_transaction(trans_num, is_fraud)
 
         log_transaction_to_db(trans_num, trans_date, trans_time, amt, city, state, merchant, category, city_pop, is_fraud)
@@ -185,6 +202,55 @@ def get_frauds_stats_last_1h():
         }
     except Exception as e:
         return {"Something went wrong": str(e)}
-    
 
-## TODO: Add more routes to extend the functionality of the backend.
+@app.get("/latest_transactions")
+def get_latest_transactions():
+    try:
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT trans_num, amt, trans_date, trans_time, city, state, merchant, category, city_pop, is_fraud
+            FROM transactions
+            ORDER BY rowid DESC
+            LIMIT 4
+        """)
+        rows = cursor.fetchall()
+        conn.close()
+
+        json_data = [
+            {
+                "trans_num": row[0],
+                "amt": f"${row[1]:,.2f}",
+                "trans_date": row[2],
+                "trans_time": row[3],
+                "city": row[4],
+                "state": row[5],
+                "merchant": row[6],
+                "category": row[7],
+                "city_pop": row[8],
+                "is_fraud": "Fraud" if row[9] == 1 else "Not Fraud"
+            }
+            for row in rows
+        ]
+
+        return{"latest_transactions": json_data}
+    except Exception as e:
+        return {"Not yet 4": str(e)}
+    
+@app.get("/stats/time_since_last_fraud")
+def get_time_since_last_fraud():
+    global last_fraud_at
+
+    if last_fraud_at is None:
+        return {"message": "No fraudulent transactions detected yet."}
+
+    delta = datetime.utcnow() - last_fraud_at
+    hours, remainder = divmod(int(delta.total_seconds()), 3600)
+    minutes, seconds = divmod(remainder, 60)
+
+    formatted = f"{hours}h {minutes}m {seconds}s ago"
+
+    return {
+        "time_since_last_fraud": formatted,
+    }
