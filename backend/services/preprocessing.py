@@ -1,17 +1,16 @@
 import pandas as pd
 import numpy as np
 import logging
-from sklearn.cluster import KMeans
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 def haversine_km(lat1, lon1, lat2, lon2):
-    EARTH_R = 6371.0088
+    R = 6371.0088
     lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
     dlat, dlon = lat2 - lat1, lon2 - lon1
-    a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
-    return 2 * EARTH_R * np.arcsin(np.sqrt(a))
+    a = np.sin(dlat/2)**2 + np.cos(lat1)*np.cos(lat2)*np.sin(dlon/2)**2
+    return 2 * R * np.arcsin(np.sqrt(a))
 
 def preprocess_inference(df: pd.DataFrame) -> pd.DataFrame:
     df["trans_dt"] = pd.to_datetime(

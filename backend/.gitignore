@@ -2,3 +2,4 @@ data
 notebooks
 models/fraud_model_v3.pkl
 services/__pycache__
+fraud_data.db

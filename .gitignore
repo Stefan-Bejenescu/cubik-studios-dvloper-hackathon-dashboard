@@ -1,2 +1,6 @@
 venv
 backend/models
+backend/fraud_data.db
+backend/data
+backend/notebooks
+backend/services/__pycache__

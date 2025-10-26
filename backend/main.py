@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 import os
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
+from services.explain_fraud import explain_fraud
+from services.model_loader import get_model
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -114,8 +116,8 @@ def process_transaction(transaction):
 
         print(f"Transaction {transaction.get("trans_date") + " " + transaction.get("trans_time")}")
 
-
         is_fraud = run_inference(transaction)
+
         if is_fraud == 1:
             global last_fraud_at
             with fraud_lock:
@@ -123,7 +125,6 @@ def process_transaction(transaction):
         result = flag_transaction(trans_num, is_fraud)
 
         log_transaction_to_db(trans_num, trans_date, trans_time, amt, city, state, merchant, category, city_pop, is_fraud)
-
 
         print(f"Flag response: {result}")
         print("-" * 80)
